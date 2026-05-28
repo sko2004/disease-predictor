@@ -91,6 +91,59 @@ def load_model():
 model, rf_model, feature_names, explainer = load_model()
 
 
+# ─── Helper: synced slider and number input ──────────────────────────────────
+def synced_slider_number(label, min_val, max_val, default_val, step=1, key_prefix=""):
+    slider_key = f"{key_prefix}_slider"
+    input_key = f"{key_prefix}_input"
+
+    # Ensure value type consistency (float vs int)
+    if isinstance(default_val, float):
+        min_val = float(min_val)
+        max_val = float(max_val)
+        step = float(step)
+    else:
+        min_val = int(min_val)
+        max_val = int(max_val)
+        step = int(step)
+
+    # Initialize session state values if they don't exist
+    if slider_key not in st.session_state:
+        st.session_state[slider_key] = default_val
+    if input_key not in st.session_state:
+        st.session_state[input_key] = default_val
+
+    # Callback functions to keep them in sync
+    def on_slider_change():
+        st.session_state[input_key] = st.session_state[slider_key]
+
+    def on_input_change():
+        st.session_state[slider_key] = st.session_state[input_key]
+
+    st.markdown(f"<span style='font-size: 14px; font-weight: 500;'>{label}</span>", unsafe_allow_html=True)
+    col1, col2 = st.columns([3, 2])
+    with col1:
+        st.slider(
+            label,
+            min_value=min_val,
+            max_value=max_val,
+            step=step,
+            key=slider_key,
+            on_change=on_slider_change,
+            label_visibility="collapsed"
+        )
+    with col2:
+        st.number_input(
+            label,
+            min_value=min_val,
+            max_value=max_val,
+            step=step,
+            key=input_key,
+            on_change=on_input_change,
+            label_visibility="collapsed"
+        )
+    return st.session_state[slider_key]
+
+
 # ─── Helper: build patient DataFrame ─────────────────────────────────────────
 def make_patient_df(age, gender, glucose, cholesterol, sys_bp, dia_bp,
                     bmi, heart_rate, smoking, alcohol, activity, family):
@@ -137,16 +190,16 @@ st.divider()
 with st.sidebar:
     st.header("🧑‍⚕️ Patient Details")
     st.subheader("Demographics")
-    age    = st.slider("Age",    10, 100, 45)
+    age    = synced_slider_number("Age", 10, 100, 45, key_prefix="age")
     gender = st.selectbox("Gender", ["Male", "Female"])
 
     st.subheader("Clinical Measurements")
-    glucose      = st.slider("Glucose (mg/dL)",      50,  300, 100)
-    cholesterol  = st.slider("Cholesterol (mg/dL)",  100, 400, 200)
-    sys_bp       = st.slider("Systolic BP (mmHg)",   80,  200, 120)
-    dia_bp       = st.slider("Diastolic BP (mmHg)",  50,  130,  80)
-    bmi          = st.slider("BMI",                  10.0, 50.0, 24.0, step=0.1)
-    heart_rate   = st.slider("Heart Rate (bpm)",     40,  150,  72)
+    glucose      = synced_slider_number("Glucose (mg/dL)", 50, 300, 100, key_prefix="glucose")
+    cholesterol  = synced_slider_number("Cholesterol (mg/dL)", 100, 400, 200, key_prefix="cholesterol")
+    sys_bp       = synced_slider_number("Systolic BP (mmHg)", 80, 200, 120, key_prefix="sys_bp")
+    dia_bp       = synced_slider_number("Diastolic BP (mmHg)", 50, 130, 80, key_prefix="dia_bp")
+    bmi          = synced_slider_number("BMI", 10.0, 50.0, 24.0, step=0.1, key_prefix="bmi")
+    heart_rate   = synced_slider_number("Heart Rate (bpm)", 40, 150, 72, key_prefix="heart_rate")
 
     st.subheader("Lifestyle Factors")
     smoking  = st.selectbox("Smoking",              ["No", "Yes"])
